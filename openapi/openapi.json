@@ -1,0 +1,400 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Order Management API",
+    "description" : "An e-commerce order management API — heavier on numeric/currency fields and array-of-object request bodies (line items) than the other three example specs, to exercise mock-data generation and negative/boundary test scenarios differently (amounts, quantities, nested item arrays).\n",
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "https://api.orders.example.com/v1"
+  } ],
+  "security" : [ {
+    "oauth2" : [ "orders:read", "orders:write" ]
+  } ],
+  "paths" : {
+    "/orders" : {
+      "get" : {
+        "operationId" : "listOrders",
+        "summary" : "List orders",
+        "description" : "Returns orders, optionally filtered by status or customer.",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "description" : "Filter by order status",
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED" ]
+          }
+        }, {
+          "name" : "customerId",
+          "in" : "query",
+          "required" : false,
+          "description" : "Filter by customer ID",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "description" : "Maximum number of orders to return",
+          "schema" : {
+            "type" : "integer",
+            "default" : 25
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Matching orders",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "operationId" : "createOrder",
+        "summary" : "Create a new order",
+        "description" : "Places a new order for a customer with one or more line items and a shipping address.",
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "required" : [ "customerId", "items", "shippingAddress" ],
+                "properties" : {
+                  "customerId" : {
+                    "type" : "string",
+                    "description" : "ID of the customer placing the order"
+                  },
+                  "items" : {
+                    "type" : "array",
+                    "description" : "Line items in this order",
+                    "items" : {
+                      "type" : "object",
+                      "required" : [ "productId", "quantity" ],
+                      "properties" : {
+                        "productId" : {
+                          "type" : "string"
+                        },
+                        "quantity" : {
+                          "type" : "integer"
+                        },
+                        "unitPriceCents" : {
+                          "type" : "integer"
+                        }
+                      }
+                    }
+                  },
+                  "shippingAddress" : {
+                    "type" : "object",
+                    "description" : "Delivery address for this order",
+                    "properties" : {
+                      "line1" : {
+                        "type" : "string"
+                      },
+                      "city" : {
+                        "type" : "string"
+                      },
+                      "postalCode" : {
+                        "type" : "string"
+                      },
+                      "country" : {
+                        "type" : "string"
+                      }
+                    }
+                  },
+                  "couponCode" : {
+                    "type" : "string",
+                    "description" : "Optional discount coupon to apply"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Order created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderId}" : {
+      "get" : {
+        "operationId" : "getOrderById",
+        "summary" : "Get an order by ID",
+        "description" : "Retrieves full order details including line items and totals.",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "description" : "Unique ID of the order",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Order found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Order not found"
+          }
+        }
+      }
+    },
+    "/orders/{orderId}/cancel" : {
+      "post" : {
+        "operationId" : "cancelOrder",
+        "summary" : "Cancel an order",
+        "description" : "Cancels an order that has not yet shipped.",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "description" : "Unique ID of the order to cancel",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "required" : [ "reason" ],
+                "properties" : {
+                  "reason" : {
+                    "type" : "string",
+                    "description" : "Why the order is being cancelled"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Order cancelled",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderId}/refund" : {
+      "post" : {
+        "operationId" : "refundOrder",
+        "summary" : "Refund an order (fully or partially)",
+        "description" : "Issues a refund for all or part of a paid order's total.",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "description" : "Unique ID of the order to refund",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "required" : [ "amountCents", "reason" ],
+                "properties" : {
+                  "amountCents" : {
+                    "type" : "integer",
+                    "description" : "Amount to refund, in cents"
+                  },
+                  "reason" : {
+                    "type" : "string",
+                    "description" : "Reason for the refund"
+                  },
+                  "notifyCustomer" : {
+                    "type" : "boolean",
+                    "description" : "Whether to email the customer about this refund"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Refund issued",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{productId}/inventory" : {
+      "get" : {
+        "operationId" : "getProductInventory",
+        "summary" : "Check a product's current stock level",
+        "description" : "Returns the current available quantity for a product across all warehouses.",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "required" : true,
+          "description" : "Unique ID of the product",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Inventory level",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryLevel"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "securitySchemes" : {
+      "oauth2" : {
+        "type" : "oauth2",
+        "description" : "OAuth 2.0 authorization code flow",
+        "flows" : {
+          "authorizationCode" : {
+            "authorizationUrl" : "https://api.orders.example.com/oauth/authorize",
+            "tokenUrl" : "https://api.orders.example.com/oauth/token",
+            "scopes" : {
+              "orders:read" : "Read orders and inventory",
+              "orders:write" : "Create, cancel and refund orders"
+            }
+          }
+        }
+      }
+    },
+    "schemas" : {
+      "OrderItem" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPriceCents" : {
+            "type" : "integer"
+          }
+        }
+      },
+      "Order" : {
+        "type" : "object",
+        "required" : [ "id" ],
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "customerId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED" ]
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItem"
+            }
+          },
+          "totalCents" : {
+            "type" : "integer"
+          },
+          "couponCode" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RefundResult" : {
+        "type" : "object",
+        "properties" : {
+          "orderId" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "refundedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "InventoryLevel" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string"
+          },
+          "availableQuantity" : {
+            "type" : "integer"
+          },
+          "warehouseCount" : {
+            "type" : "integer"
+          },
+          "lastUpdatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      }
+    }
+  }
+}

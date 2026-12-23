@@ -1,0 +1,2488 @@
+{
+  "info" : {
+    "_postman_id" : "8e5f7b06-7c17-3496-b5af-4989b833cb00",
+    "name" : "investment-management-mcp - MCP tests",
+    "description" : "JSON-RPC tests for the investment-management-mcp MCP server (6 tools). Fill in the collection variables, then run the collection. Positive tests check that the MCP call succeeds; what the target API returns is not asserted.",
+    "schema" : "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth" : {
+    "bearer" : [ {
+      "value" : "{{accessToken}}",
+      "key" : "token",
+      "type" : "string"
+    } ],
+    "type" : "bearer"
+  },
+  "event" : [ {
+    "listen" : "prerequest",
+    "script" : {
+      "exec" : [ "// Gets an access token from the server's token endpoint when there is none yet or it is about to expire.", "const expiresAt = Number(pm.collectionVariables.get('accessTokenExpiresAt') || 0);", "if (!pm.collectionVariables.get('accessToken') || Date.now() >= expiresAt) {", "  pm.sendRequest({", "    url: pm.variables.replaceIn('{{baseUrl}}/oauth/token'),", "    method: 'POST',", "    header: { 'Content-Type': 'application/x-www-form-urlencoded' },", "    body: {", "      mode: 'urlencoded',", "      urlencoded: [", "        { key: 'grant_type', value: 'client_credentials' },", "        { key: 'client_id', value: pm.variables.replaceIn('{{clientId}}') },", "        { key: 'client_secret', value: pm.variables.replaceIn('{{clientSecret}}') }", "      ]", "    }", "  }, (error, response) => {", "    if (error || response.code !== 200) {", "      console.error('Could not get an access token', error || response.text());", "    } else {", "      const token = response.json();", "      pm.collectionVariables.set('accessToken', token.access_token);", "      pm.collectionVariables.set('accessTokenExpiresAt', String(Date.now() + (token.expires_in - 30) * 1000));", "    }", "  });", "}" ],
+      "type" : "text/javascript"
+    }
+  } ],
+  "variable" : [ {
+    "value" : "http://localhost:8080",
+    "key" : "baseUrl"
+  }, {
+    "value" : "/mcp",
+    "key" : "mcpPath"
+  }, {
+    "value" : "mcp-client",
+    "key" : "clientId"
+  }, {
+    "value" : "d9eebf23a27991e6e41c233ecb337e096a71349a68505822",
+    "key" : "clientSecret"
+  }, {
+    "value" : "",
+    "key" : "accessToken"
+  }, {
+    "value" : "0",
+    "key" : "accessTokenExpiresAt"
+  } ],
+  "item" : [ {
+    "name" : "Lifecycle",
+    "item" : [ {
+      "name" : "initialize",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 1,\n  \"method\" : \"initialize\",\n  \"params\" : {\n    \"clientInfo\" : {\n      \"name\" : \"postman\",\n      \"version\" : \"1.0.0\"\n    },\n    \"protocolVersion\" : \"2025-03-26\",\n    \"capabilities\" : { }\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/initialize-1"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Server identifies itself', () => pm.expect(body.result.serverInfo.name).to.eql('investment-management-mcp'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 1,\n  \"method\" : \"initialize\",\n  \"params\" : {\n    \"clientInfo\" : {\n      \"name\" : \"postman\",\n      \"version\" : \"1.0.0\"\n    },\n    \"protocolVersion\" : \"2025-03-26\",\n    \"capabilities\" : { }\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/initialize-1"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 1,\n  \"result\" : {\n    \"serverInfo\" : {\n      \"name\" : \"server\",\n      \"version\" : \"1.0.0\"\n    },\n    \"protocolVersion\" : \"2025-03-26\",\n    \"capabilities\" : {\n      \"tools\" : {\n        \"listChanged\" : false\n      }\n    }\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 1,\n  \"method\" : \"initialize\",\n  \"params\" : {\n    \"clientInfo\" : {\n      \"name\" : \"postman\",\n      \"version\" : \"1.0.0\"\n    },\n    \"protocolVersion\" : \"2025-03-26\",\n    \"capabilities\" : { }\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/initialize-1"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "ping",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 2,\n  \"method\" : \"ping\",\n  \"params\" : { }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/ping-2"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 2,\n  \"method\" : \"ping\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/ping-2"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 2,\n  \"result\" : { }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 2,\n  \"method\" : \"ping\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/ping-2"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "tools/list",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 3,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/tools-list-3"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Lists 6 tools', () => pm.expect(body.result.tools).to.have.lengthOf(6));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 3,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/tools-list-3"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 3,\n  \"result\" : {\n    \"tools\" : [ {\n      \"name\" : \"example_tool\",\n      \"inputSchema\" : {\n        \"type\" : \"object\"\n      },\n      \"description\" : \"Example\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 3,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/tools-list-3"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    } ]
+  }, {
+    "name" : "Positive - every tool",
+    "item" : [ {
+      "name" : "list_orders",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 4,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"list_orders\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/list-orders-4"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Tool result has content', () => pm.expect(body.result.content).to.be.an('array'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 4,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"list_orders\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/list-orders-4"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 4,\n  \"result\" : {\n    \"content\" : [ {\n      \"text\" : \"{ \\\"ok\\\": true }\",\n      \"type\" : \"text\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 4,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"list_orders\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/list-orders-4"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "create_order",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 5,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"body\" : {\n        \"customerId\" : \"sample\",\n        \"items\" : [ {\n          \"productId\" : \"sample\",\n          \"quantity\" : 1\n        } ],\n        \"shippingAddress\" : {\n          \"line1\" : \"sample\",\n          \"city\" : \"sample\",\n          \"postalCode\" : \"sample\"\n        }\n      }\n    },\n    \"name\" : \"create_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/create-order-5"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Tool result has content', () => pm.expect(body.result.content).to.be.an('array'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 5,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"body\" : {\n        \"customerId\" : \"sample\",\n        \"items\" : [ {\n          \"productId\" : \"sample\",\n          \"quantity\" : 1\n        } ],\n        \"shippingAddress\" : {\n          \"line1\" : \"sample\",\n          \"city\" : \"sample\",\n          \"postalCode\" : \"sample\"\n        }\n      }\n    },\n    \"name\" : \"create_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/create-order-5"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 5,\n  \"result\" : {\n    \"content\" : [ {\n      \"text\" : \"{ \\\"ok\\\": true }\",\n      \"type\" : \"text\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 5,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"body\" : {\n        \"customerId\" : \"sample\",\n        \"items\" : [ {\n          \"productId\" : \"sample\",\n          \"quantity\" : 1\n        } ],\n        \"shippingAddress\" : {\n          \"line1\" : \"sample\",\n          \"city\" : \"sample\",\n          \"postalCode\" : \"sample\"\n        }\n      }\n    },\n    \"name\" : \"create_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/create-order-5"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "get_order_by_id",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 6,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\"\n    },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-6"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Tool result has content', () => pm.expect(body.result.content).to.be.an('array'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 6,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\"\n    },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-6"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 6,\n  \"result\" : {\n    \"content\" : [ {\n      \"text\" : \"{ \\\"ok\\\": true }\",\n      \"type\" : \"text\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 6,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\"\n    },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-6"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "cancel_order",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 7,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\",\n      \"body\" : {\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-7"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Tool result has content', () => pm.expect(body.result.content).to.be.an('array'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 7,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\",\n      \"body\" : {\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-7"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 7,\n  \"result\" : {\n    \"content\" : [ {\n      \"text\" : \"{ \\\"ok\\\": true }\",\n      \"type\" : \"text\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 7,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\",\n      \"body\" : {\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-7"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "refund_order",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 8,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\",\n      \"body\" : {\n        \"amountCents\" : 1,\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-8"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Tool result has content', () => pm.expect(body.result.content).to.be.an('array'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 8,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\",\n      \"body\" : {\n        \"amountCents\" : 1,\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-8"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 8,\n  \"result\" : {\n    \"content\" : [ {\n      \"text\" : \"{ \\\"ok\\\": true }\",\n      \"type\" : \"text\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 8,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : \"sample\",\n      \"body\" : {\n        \"amountCents\" : 1,\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-8"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "get_product_inventory",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 9,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"productId\" : \"sample\"\n    },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-9"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('JSON-RPC result returned', () => { pm.expect(body.error).to.be.undefined; pm.expect(body.result).to.be.an('object'); });", "pm.test('Tool result has content', () => pm.expect(body.result.content).to.be.an('array'));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 9,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"productId\" : \"sample\"\n    },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-9"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 9,\n  \"result\" : {\n    \"content\" : [ {\n      \"text\" : \"{ \\\"ok\\\": true }\",\n      \"type\" : \"text\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 9,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"productId\" : \"sample\"\n    },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-9"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    } ]
+  }, {
+    "name" : "Negative",
+    "item" : [ {
+      "name" : "list_orders - argument of the wrong type",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 10,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"status\" : 12345\n    },\n    \"name\" : \"list_orders\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/list-orders-argument-of-the-wrong-type-10"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 10,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"status\" : 12345\n    },\n    \"name\" : \"list_orders\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/list-orders-argument-of-the-wrong-type-10"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 10,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 10,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"status\" : 12345\n    },\n    \"name\" : \"list_orders\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/list-orders-argument-of-the-wrong-type-10"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "create_order - required arguments missing",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 11,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"create_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/create-order-required-arguments-missing-11"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 11,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"create_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/create-order-required-arguments-missing-11"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 11,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 11,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"create_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/create-order-required-arguments-missing-11"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "create_order - argument of the wrong type",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 12,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"body\" : \"not-an-object\"\n    },\n    \"name\" : \"create_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/create-order-argument-of-the-wrong-type-12"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 12,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"body\" : \"not-an-object\"\n    },\n    \"name\" : \"create_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/create-order-argument-of-the-wrong-type-12"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 12,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 12,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"body\" : \"not-an-object\"\n    },\n    \"name\" : \"create_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/create-order-argument-of-the-wrong-type-12"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "get_order_by_id - required arguments missing",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 13,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-required-arguments-missing-13"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 13,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-required-arguments-missing-13"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 13,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 13,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-required-arguments-missing-13"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "get_order_by_id - argument of the wrong type",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 14,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345\n    },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-argument-of-the-wrong-type-14"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 14,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345\n    },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-argument-of-the-wrong-type-14"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 14,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 14,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345\n    },\n    \"name\" : \"get_order_by_id\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-order-by-id-argument-of-the-wrong-type-14"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "cancel_order - required arguments missing",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 15,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-required-arguments-missing-15"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 15,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-required-arguments-missing-15"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 15,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 15,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-required-arguments-missing-15"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "cancel_order - argument of the wrong type",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 16,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345,\n      \"body\" : {\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-argument-of-the-wrong-type-16"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 16,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345,\n      \"body\" : {\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-argument-of-the-wrong-type-16"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 16,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 16,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345,\n      \"body\" : {\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"cancel_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/cancel-order-argument-of-the-wrong-type-16"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "refund_order - required arguments missing",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 17,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-required-arguments-missing-17"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 17,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-required-arguments-missing-17"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 17,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 17,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-required-arguments-missing-17"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "refund_order - argument of the wrong type",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 18,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345,\n      \"body\" : {\n        \"amountCents\" : 1,\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-argument-of-the-wrong-type-18"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 18,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345,\n      \"body\" : {\n        \"amountCents\" : 1,\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-argument-of-the-wrong-type-18"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 18,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 18,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"orderId\" : 12345,\n      \"body\" : {\n        \"amountCents\" : 1,\n        \"reason\" : \"sample\"\n      }\n    },\n    \"name\" : \"refund_order\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/refund-order-argument-of-the-wrong-type-18"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "get_product_inventory - required arguments missing",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 19,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-required-arguments-missing-19"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 19,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-required-arguments-missing-19"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 19,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 19,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-required-arguments-missing-19"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "get_product_inventory - argument of the wrong type",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 20,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"productId\" : 12345\n    },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-argument-of-the-wrong-type-20"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 20,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"productId\" : 12345\n    },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-argument-of-the-wrong-type-20"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 20,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 20,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : {\n      \"productId\" : 12345\n    },\n    \"name\" : \"get_product_inventory\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/get-product-inventory-argument-of-the-wrong-type-20"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "unknown tool",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 21,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"no_such_tool\"\n  }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/unknown-tool-21"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Invalid params error', () => pm.expect(body.error.code).to.eql(-32602));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 21,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"no_such_tool\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/unknown-tool-21"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 21,\n  \"error\" : {\n    \"code\" : -32602,\n    \"message\" : \"Invalid params\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 21,\n  \"method\" : \"tools/call\",\n  \"params\" : {\n    \"arguments\" : { },\n    \"name\" : \"no_such_tool\"\n  }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/unknown-tool-21"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "unknown method",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 22,\n  \"method\" : \"no/such/method\",\n  \"params\" : { }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/unknown-method-22"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('Method not found', () => pm.expect(body.error.code).to.eql(-32601));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 22,\n  \"method\" : \"no/such/method\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/unknown-method-22"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 22,\n  \"error\" : {\n    \"code\" : -32601,\n    \"message\" : \"Method not found\"\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 22,\n  \"method\" : \"no/such/method\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/unknown-method-22"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    } ]
+  }, {
+    "name" : "Security",
+    "item" : [ {
+      "name" : "no credentials",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "auth" : {
+          "type" : "noauth"
+        },
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 23,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/no-credentials-23"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 401', () => pm.response.to.have.status(401));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "auth" : {
+            "type" : "noauth"
+          },
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 23,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/no-credentials-23"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 23,\n  \"result\" : {\n    \"tools\" : [ {\n      \"name\" : \"example_tool\",\n      \"inputSchema\" : {\n        \"type\" : \"object\"\n      },\n      \"description\" : \"Example\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "auth" : {
+            "type" : "noauth"
+          },
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 23,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/no-credentials-23"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    }, {
+      "name" : "invalid credentials",
+      "request" : {
+        "method" : "POST",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        }, {
+          "value" : "application/json, text/event-stream",
+          "key" : "Accept",
+          "type" : "text"
+        } ],
+        "auth" : {
+          "bearer" : [ {
+            "value" : "invalid-token",
+            "key" : "token",
+            "type" : "string"
+          } ],
+          "type" : "bearer"
+        },
+        "body" : {
+          "mode" : "raw",
+          "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 24,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+          "options" : {
+            "raw" : {
+              "language" : "json"
+            }
+          }
+        },
+        "url" : "{{baseUrl}}{{mcpPath}}#/invalid-credentials-24"
+      },
+      "event" : [ {
+        "listen" : "test",
+        "script" : {
+          "exec" : [ "pm.test('HTTP 401', () => pm.response.to.have.status(401));" ],
+          "type" : "text/javascript"
+        }
+      } ],
+      "response" : [ {
+        "name" : "200 OK",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "auth" : {
+            "bearer" : [ {
+              "value" : "invalid-token",
+              "key" : "token",
+              "type" : "string"
+            } ],
+            "type" : "bearer"
+          },
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 24,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/invalid-credentials-24"
+        },
+        "status" : "OK",
+        "code" : 200,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 24,\n  \"result\" : {\n    \"tools\" : [ {\n      \"name\" : \"example_tool\",\n      \"inputSchema\" : {\n        \"type\" : \"object\"\n      },\n      \"description\" : \"Example\"\n    } ]\n  }\n}\n"
+      }, {
+        "name" : "401 Unauthorized",
+        "originalRequest" : {
+          "method" : "POST",
+          "header" : [ {
+            "value" : "application/json",
+            "key" : "Content-Type",
+            "type" : "text"
+          }, {
+            "value" : "application/json, text/event-stream",
+            "key" : "Accept",
+            "type" : "text"
+          } ],
+          "auth" : {
+            "bearer" : [ {
+              "value" : "invalid-token",
+              "key" : "token",
+              "type" : "string"
+            } ],
+            "type" : "bearer"
+          },
+          "body" : {
+            "mode" : "raw",
+            "raw" : "{\n  \"jsonrpc\" : \"2.0\",\n  \"id\" : 24,\n  \"method\" : \"tools/list\",\n  \"params\" : { }\n}\n",
+            "options" : {
+              "raw" : {
+                "language" : "json"
+              }
+            }
+          },
+          "url" : "{{baseUrl}}{{mcpPath}}#/invalid-credentials-24"
+        },
+        "status" : "Unauthorized",
+        "code" : 401,
+        "_postman_previewlanguage" : "json",
+        "header" : [ {
+          "value" : "application/json",
+          "key" : "Content-Type",
+          "type" : "text"
+        } ],
+        "cookie" : [ ],
+        "body" : "{\n  \"error_description\" : \"Authentication is required.\",\n  \"error\" : \"unauthorized\"\n}\n"
+      } ]
+    } ]
+  } ]
+}
