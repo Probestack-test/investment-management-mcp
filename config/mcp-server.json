@@ -1,0 +1,32 @@
+{
+  "name" : "investment-management-mcp",
+  "displayName" : "investment-management-mcp",
+  "version" : "1.0.0",
+  "description" : "",
+  "mcpPath" : "/mcp",
+  "auth" : {
+    "type" : "OAUTH2"
+  },
+  "validationMode" : "PRODUCTION",
+  "upstream" : {
+    "baseUrl" : "https://api.orders.example.com/v1",
+    "authType" : "NONE",
+    "apiKeyHeader" : "X-API-Key"
+  },
+  "resiliency" : {
+    "timeouts" : false,
+    "retry" : false,
+    "circuitBreaker" : false
+  },
+  "observability" : {
+    "health" : false,
+    "metrics" : false,
+    "tracing" : false
+  },
+  "logging" : {
+    "enterprise" : false,
+    "provider" : "CONSOLE",
+    "destination" : "CONSOLE"
+  },
+  "exceptionHandling" : true
+}
